@@ -1,0 +1,49 @@
+name: Build Quest APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Find Android project and build
+        run: |
+          SETTINGS=$(find . -name settings.gradle -print -quit)
+
+          if [ -z "$SETTINGS" ]; then
+            echo "ERROR: Android settings.gradle not found!"
+            find . -maxdepth 4 -type f
+            exit 1
+          fi
+
+          ANDROID_DIR=$(dirname "$SETTINGS")
+
+          echo "Found Android project at $ANDROID_DIR"
+
+          gradle -p "$ANDROID_DIR" assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: VR-Live-Chaos-APK
+          path: '**/app/build/outputs/apk/debug/app-debug.apk'
